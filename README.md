@@ -66,7 +66,14 @@ majd Beállítások → Automatizálások → Tervrajzok → **Okos Kréta – �
 Saját automatizáláshoz az esemény: `okos_kreta_esemeny` – mezők: `diak`, `tipus`, `cim`, `uzenet`, `adat`.
 
 ## Dashboard
-Kész kártya: `examples/dashboard_kartya.yaml` (beépített kártyákból, HACS kártya nem kell).
+**Teljes, sötét, 3D-s dashboard:** `examples/okos_kreta_dashboard.yaml`
+fejléc (következő óra, átlag, dolgozat, igazolatlan, szünetig) · mai/holnapi órarend (dolgozat, helyettesítés, elmaradt óra jelölve) ·
+házi feladatok határidő-címkékkel („Mára”, „Következő tanítási napra”) · számonkérések · utolsó jegy és feljegyzés ·
+tantárgyi átlagok („hány ötös kell még”) · mulasztások · napközi elrejtése kapcsoló.
+Kell hozzá: [button-card](https://github.com/custom-cards/button-card) és egy `input_boolean.kreta_napkozi_elrejtese` kapcsoló segéd.
+A beállítás lépései a fájl elején vannak.
+
+**Egyszerű kártya:** `examples/dashboard_kartya.yaml` (beépített kártyákból, külön kártya nem kell).
 
 ## Változások
 **1.1.0**

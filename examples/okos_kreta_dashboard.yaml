@@ -1,0 +1,444 @@
+# Okos Kréta – dashboard (sablon)
+#
+# Kell hozzá:
+#   - Okos Kréta integráció, beállított gyerekkel
+#   - button-card (Marketplace / HACS: "button-card", RomRider)
+#   - egy kapcsoló segéd: Beállítások -> Eszközök és szolgáltatások -> Segédek -> Létrehozás -> Kapcsoló,
+#     neve: "Kréta napközi elrejtése" (entitás: input_boolean.kreta_napkozi_elrejtese)
+#
+# Használat:
+#   1. Új dashboard -> jobb felül ceruza -> ⋮ -> Nyers konfiguráció szerkesztő -> ezt az egészet bemásolod.
+#   2. Csere (Ctrl+H): kovacs_bence  ->  a gyereked entitás-előtagja.
+#      Ezt így találod meg: Fejlesztői eszközök -> Állapotok -> keresd: _atlag
+#      pl. sensor.nagy_anna_atlag  ->  az előtag: nagy_anna
+#   3. A "variables" részeknél írd át: nev (gyerek neve), iskola. A kep mezőbe tehetsz képet
+#      (pl. /local/anna.jpg, ha a fájl a /config/www mappában van) – üresen egy ikon látszik.
+#   Több gyereknél: a views alatti nézetet másold le még egyszer, más előtaggal.
+
+button_card_templates:
+  kr_box:
+    show_icon: false
+    show_label: false
+    show_name: false
+    show_state: false
+    tap_action:
+      action: none
+    hold_action:
+      action: none
+    styles:
+      card:
+      - padding: 16px
+      - border-radius: 26px
+      - color: '#fff'
+      - font-family: Inter, 'Segoe UI', Roboto, system-ui, sans-serif
+      - height: auto
+      - overflow: hidden
+      - background: 'linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 30%), linear-gradient(160deg, #1a1d26 0%, #101219 100%)'
+      - border: 1px solid rgba(255,255,255,.08)
+      - box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 26px 40px -24px rgba(0,0,0,.95)
+      grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 1fr
+      custom_fields:
+        body:
+        - justify-self: stretch
+        - text-align: left
+        - width: 100%
+views:
+- title: Bence
+  path: bence
+  icon: mdi:school
+  type: sections
+  max_columns: 3
+  background: 'radial-gradient(ellipse at 15% -10%, rgba(255,120,40,.14), transparent 55%), radial-gradient(ellipse at 95% 110%, rgba(60,130,255,.12), transparent 55%), #07080b'
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_kovetkezo_ora
+      - sensor.kovacs_bence_atlag
+      - sensor.kovacs_bence_igazolatlan_orak
+      - sensor.kovacs_bence_mai_orak
+      - sensor.kovacs_bence_holnapi_orak
+      - sensor.kovacs_bence_kovetkezo_szunet
+      - sensor.kovacs_bence_utolso_frissites
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const most = A('kovetkezo_ora');
+          const atlag = S('atlag') ? Number(S('atlag').state) : null;
+          const igaz = S('igazolatlan_orak') ? Number(S('igazolatlan_orak').state) : 0;
+          const hi = A('igazolatlan_orak');
+          const maD = A('mai_orak').dolgozatok || [];
+          const holnapD = A('holnapi_orak').dolgozatok || [];
+          const dolg = maD.length ? maD : holnapD;
+          const sz = A('kovetkezo_szunet');
+          const tj = A('atlag').tantargyak || {};
+          const gyenge = Object.entries(tj).sort((x, y) => x[1] - y[1]).slice(0, 2).map(([n, v]) => `${esc(n)} ${Number(v).toFixed(2).replace('.', ',')}`).join('<br>');
+          const frissitve = S('utolso_frissites') ? new Date(S('utolso_frissites').state) : null;
+          const ora = most.tantargy ? `${most.most_tart ? 'Most' : (most.datum === isoNap(0) ? 'Ma' : napNev(most.datum))} ${esc(most.kezdet)} · <b>${esc(most.tantargy)}</b> · ${esc(most.terem)} terem${most.dolgozat ? ' · <span style="color:#ff8a8a;font-weight:800">DOLGOZAT</span>' : ''}` : 'Nincs több óra a közeljövőben';
+          const chip = (ikon, cim, ertek, szin, reszlet) => `<div style="flex:1 1 150px;min-width:150px;white-space:normal;overflow-wrap:anywhere;padding:10px 12px;border-radius:18px;text-align:left;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)">
+            <div style="display:flex;justify-content:flex-start;align-items:center;gap:6px;font-size:11.5px;opacity:.75"><ha-icon icon="${ikon}" style="--mdc-icon-size:15px;width:15px;height:15px;margin:0;flex:none"></ha-icon><span style="margin:0">${cim}</span></div>
+            <div style="font-size:22px;font-weight:900;color:${szin};margin-top:2px;text-align:left">${ertek}</div>
+            <div style="font-size:11.5px;opacity:.8;line-height:1.35;text-align:left;margin-top:1px">${reszlet}</div></div>`;
+          const dReszlet = dolg.length ? dolg.map(d => `<b>${esc(d.tantargy)}</b>${d.oraszam ? ' · ' + d.oraszam + '. óra' : ''}<br><span style="opacity:.75">${esc(d.mod || '')}${d.tema ? ' – ' + esc(d.tema) : ''}</span>`).join('<div style="height:4px"></div>') : 'Nincs bejelentve';
+          const kep = variables.kep ? `<img src="${variables.kep}" style="width:100%;height:100%;object-fit:cover;border-radius:23px;display:block">` : `<div style="width:100%;height:100%;border-radius:23px;display:grid;place-items:center;background:#1d2130"><ha-icon icon="mdi:account-school" style="--mdc-icon-size:38px;width:38px;height:38px;color:#ffb14a"></ha-icon></div>`;
+          return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;text-align:left">
+            <div style="width:76px;height:76px;flex:none;border-radius:26px;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,#ffb14a,#ff6a2b);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 24px -10px rgba(255,110,40,.8)">${kep}</div>
+            <div style="flex:1;min-width:200px">
+              <div style="font-size:24px;font-weight:900;letter-spacing:.2px">${esc(variables.nev)}</div>
+              <div style="font-size:12.5px;opacity:.7">${esc(variables.iskola)}</div>
+              <div style="font-size:13.5px;margin-top:6px"><ha-icon icon="mdi:clock-outline" style="--mdc-icon-size:15px;width:15px;height:15px;vertical-align:-2px;opacity:.8"></ha-icon> ${ora}</div>
+            </div>
+            <div style="font-size:11px;opacity:.55;text-align:right">Frissítve ${frissitve ? frissitve.toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'}) : '–'}<br>bökj ide a frissítéshez <ha-icon icon="mdi:refresh" style="--mdc-icon-size:14px;width:14px;height:14px;vertical-align:-2px"></ha-icon></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:stretch">
+            ${chip('mdi:chart-line','Átlag', atlag !== null && !isNaN(atlag) ? atlag.toFixed(2).replace('.',',') : '–', atlag ? jegySzin(atlag) : '#fff', gyenge ? '<span style="opacity:.75">Leggyengébb:</span><br>' + gyenge : '')}
+            ${chip('mdi:clipboard-alert-outline', maD.length ? 'Ma dolgozat' : 'Holnap dolgozat', dolg.length, dolg.length ? '#ff8a8a' : '#1fd17a', dReszlet)}
+            ${chip('mdi:account-alert-outline','Igazolatlan óra', igaz, igaz ? '#ff8a8a' : '#1fd17a', `${hi.osszes_hianyzott_ora || 0} óra hiányzás${hi.igazolando ? ', ' + hi.igazolando + ' igazolandó' : igaz ? '' : ', mind igazolt'}`)}
+            ${chip('mdi:beach','Szünetig', sz.napok_hatra !== undefined ? sz.napok_hatra + ' nap' : '–', '#7cc4ff', esc(String(sz.leiras || '').replace(/\s*\(.*$/, '')))}
+          </div>`;
+          ]]]
+      styles:
+        card:
+        - background: 'radial-gradient(circle at 105% -20%, rgba(255,140,50,.30), transparent 45%), linear-gradient(160deg, #1d2130 0%, #10131b 100%)'
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.kovacs_bence_frissites
+  - type: grid
+    cards:
+    - type: custom:button-card
+      entity: input_boolean.kreta_napkozi_elrejtese
+      show_icon: false
+      show_name: false
+      show_state: false
+      tap_action:
+        action: toggle
+      hold_action:
+        action: none
+      grid_options:
+        columns: full
+      custom_fields:
+        k: '[[[ const on = entity.state === ''on''; return `<div style="display:flex;align-items:center;gap:10px;justify-content:flex-start"><ha-icon icon="${on ? ''mdi:eye-off-outline'' : ''mdi:eye-outline''}" style="--mdc-icon-size:20px;width:20px;height:20px"></ha-icon><div style="flex:1;text-align:left;font-weight:700;font-size:13.5px">Napközi ${on ? ''elrejtve'' : ''látszik''}</div><div style="width:42px;height:24px;border-radius:12px;padding:3px;box-sizing:border-box;background:${on ? ''#4da3ff'' : ''rgba(255,255,255,.2)''};transition:.2s"><div style="width:18px;height:18px;border-radius:50%;background:#fff;margin-left:${on ? ''18px'' : ''0''};transition:.2s"></div></div></div>` ]]]'
+      styles:
+        card:
+        - padding: 10px 14px
+        - border-radius: 18px
+        - color: '#fff'
+        - font-family: Inter, 'Segoe UI', Roboto, system-ui, sans-serif
+        - background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02))
+        - border: 1px solid rgba(255,255,255,.08)
+        grid:
+        - grid-template-areas: '"k"'
+        - grid-template-columns: 1fr
+        custom_fields:
+          k:
+          - justify-self: stretch
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_mai_orak
+      - sensor.kovacs_bence_holnapi_orak
+      - sensor.kovacs_bence_mai_utolso_ora_vege
+      - input_boolean.kreta_napkozi_elrejtese
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const ma = A('mai_orak'), holnap = A('holnapi_orak');
+          const vege = S('mai_utolso_ora_vege') ? new Date(S('mai_utolso_ora_vege').state) : null;
+          const now = new Date();
+          const maVan = (ma.orak || []).length && vege && now < vege;
+          const nap = maVan ? ma : holnap;
+          const cim = maVan ? 'Mai órarend' : 'Holnapi órarend';
+          const nowHM = now.toTimeString().slice(0,5);
+          const orak = (nap.orak || []).filter(o => !(NK && napkozi(o.tantargy)));
+          if (!orak.length) return fej('mdi:timetable', cim) + ures(maVan ? 'Ma nincs óra' : 'Holnap nincs tanítás 🎉');
+          const sorok = orak.map(o => {
+            const h = hue(o.tantargy);
+            const fut = maVan && o.kezdet <= nowHM && nowHM < o.veg;
+            const mult = maVan && o.veg <= nowHM;
+            const tagek = [o.dolgozat ? '<span style="background:#ff4d4d;color:#fff;border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:800">DOLGOZAT</span>' : '',
+                           o.helyettesites ? '<span style="background:#7c5cff;color:#fff;border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:800">HELYETTESÍTÉS</span>' : '',
+                           o.elmaradt ? '<span style="background:#666;color:#fff;border-radius:7px;padding:1px 7px;font-size:10.5px;font-weight:800">ELMARAD</span>' : ''].join(' ');
+            return `<div style="display:flex;align-items:stretch;border-radius:14px;overflow:hidden;margin-bottom:7px;opacity:${mult ? .45 : 1};border:1px solid ${fut ? 'hsl('+h+',85%,60%)' : 'rgba(255,255,255,.07)'};box-shadow:${fut ? '0 0 18px -4px hsl('+h+',85%,55%)' : 'none'};background:rgba(255,255,255,.04)">
+              <div style="width:64px;flex:none;background:linear-gradient(160deg,hsl(${h},70%,52%),hsl(${h},70%,36%));display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11px;line-height:1.25">
+                <b style="font-size:15px">${o.oraszam}.</b><div>${esc(o.kezdet)}<br>${esc(o.veg)}</div></div>
+              <div style="flex:1;padding:7px 10px;min-width:0">
+                <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${o.elmaradt ? 'text-decoration:line-through' : ''}">${esc(o.tantargy)}</div>
+                <div style="font-size:11.5px;opacity:.65">${esc(o.terem)} · ${esc(o.tanar)}</div>
+                ${tagek.trim() ? '<div style="margin-top:3px">' + tagek + '</div>' : ''}
+              </div></div>`;
+          }).join('');
+          const jobb = `<div style="font-size:12px;opacity:.6">${napNev(nap.datum)}</div>`;
+          return fej('mdi:timetable', cim, jobb) + sorok;
+          ]]]
+  - type: grid
+    cards:
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_kozelgo_dolgozatok
+      - sensor.kovacs_bence_kozelgo_hazik
+      - sensor.kovacs_bence_holnapi_orak
+      - sensor.kovacs_bence_kovetkezo_ora
+      - input_boolean.kreta_napkozi_elrejtese
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const d = A('kozelgo_dolgozatok').dolgozatok || [];
+          const h = (A('kozelgo_hazik').hazik || []).filter(x => !(NK && napkozi(x.tantargy)));
+          const ma = isoNap(0), holnap = isoNap(1), kov = kovTanNap();
+          const mikor = (x) => x === ma ? '<b style="color:#ff6b6b">MA</b>' : x === holnap ? '<b style="color:#ffb14a">HOLNAP</b>' : napNev(x);
+          const pill = (x) => {
+            const [t, c] = x < ma ? ['Lejárt', '#777'] : x === ma ? ['Mára', '#ff6b6b'] : x === kov ? [`Következő tanítási napra (${napNev(x).split(' ')[0]})`, '#4da3ff'] : x === holnap ? ['Holnapra', '#ffb14a'] : [napNev(x), '#9aa4b2'];
+            return `<span style="white-space:nowrap;font-size:11px;font-weight:800;color:${c};background:${c}22;border:1px solid ${c}55;border-radius:9px;padding:2px 8px">${t}</span>`;
+          };
+          const dl = d.map(x => `<div style="display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:7px">
+            <div style="width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;background:hsl(${hue(x.tantargy)},70%,45%)"><ha-icon icon="mdi:file-alert" style="--mdc-icon-size:20px;width:20px;height:20px;color:#fff"></ha-icon></div>
+            <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14px">${esc(x.tantargy)}</div>
+            <div style="font-size:11.5px;opacity:.7">${esc(x.mod)}${x.tema ? ' · ' + esc(x.tema) : ''}${x.oraszam ? ' · ' + x.oraszam + '. óra' : ''}</div></div>
+            <div style="font-size:12px;text-align:right">${mikor(x.datum)}</div></div>`).join('');
+          const hl = h.map(x => `<div style="display:flex;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:7px;opacity:${x.megoldva ? .5 : 1}">
+            <div style="width:22px;height:22px;flex:none;margin-top:1px;border-radius:7px;border:2px solid ${x.megoldva ? '#1fd17a' : 'rgba(255,255,255,.45)'};background:${x.megoldva ? '#1fd17a' : 'transparent'};display:grid;place-items:center">${x.megoldva ? '<ha-icon icon="mdi:check-bold" style="--mdc-icon-size:15px;width:15px;height:15px;color:#0b0d12"></ha-icon>' : ''}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:hsl(${hue(x.tantargy)},80%,70%)">${esc(x.tantargy)}</b>${x.hatarido ? pill(String(x.hatarido).slice(0,10)) : ''}</div>
+              <div style="font-size:13px;opacity:.9;margin-top:4px;line-height:1.4;white-space:pre-line;${x.megoldva ? 'text-decoration:line-through' : ''}">${esc(String(x.szoveg || '').slice(0, 600))}</div>
+              ${x.tanar ? `<div style="font-size:11px;opacity:.45;margin-top:3px">${esc(x.tanar)}</div>` : ''}
+            </div></div>`).join('');
+          const kesz = h.filter(x => x.megoldva).length;
+          return fej('mdi:notebook-edit-outline', `Aktuális házi feladatok (${h.length} db)`, kesz ? `<div style="font-size:12px;color:#1fd17a">${kesz} kész</div>` : '') + (hl || ures('Nincs házi feladat'))
+            + '<div style="height:10px"></div>' + fej('mdi:clipboard-alert-outline', 'Számonkérések', `<div style="font-size:12px;opacity:.6">${d.length} db</div>`) + (dl || ures('Nincs bejelentett dolgozat'));
+          ]]]
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_utolso_jegy
+      - sensor.kovacs_bence_utolso_feljegyzes
+      - sensor.kovacs_bence_uj_jegyek
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const j = A('utolso_jegy');
+          const f = A('utolso_feljegyzes');
+          const uj = A('uj_jegyek').jegyek || [];
+          let out = fej('mdi:star-circle-outline', 'Utolsó jegy', uj.length ? `<div style="background:#ff4d4d;border-radius:9px;padding:2px 9px;font-size:12px;font-weight:800">${uj.length} új</div>` : '');
+          if (j.tantargy) {
+            const sz = Number(j.szam);
+            out += `<div style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)">
+              <div style="width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;color:#0b0d12;background:${sz ? jegySzin(sz) : '#ccc'};box-shadow:0 0 18px -4px ${sz ? jegySzin(sz) : '#ccc'}">${sz || '–'}</div>
+              <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">${esc(j.tantargy)}</div>
+              <div style="font-size:12px;opacity:.75">${esc(j.mod || j.tipus_leiras || '')}${j.suly && j.suly != 100 ? ' (' + j.suly + '%)' : ''}</div>
+              ${j.tema ? `<div style="font-size:12px;opacity:.6">${esc(j.tema)}</div>` : ''}
+              <div style="font-size:11px;opacity:.5;margin-top:2px">${j.datum ? napNev(j.datum) : ''} · ${esc(j.tanar || '')}</div></div></div>`;
+          } else out += ures('Még nincs jegy');
+          out += '<div style="height:14px"></div>' + fej('mdi:message-alert-outline', 'Utolsó feljegyzés');
+          if (f.cim || f.tartalom) {
+            out += `<div style="padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)">
+              <div style="font-weight:800;font-size:13.5px">${esc(f.cim)}</div>
+              <div style="font-size:12.5px;opacity:.8;margin-top:4px;line-height:1.4">${esc(f.tartalom)}</div>
+              <div style="font-size:11px;opacity:.5;margin-top:6px">${f.datum ? napNev(f.datum) : ''} · ${esc(f.tanar || '')} · ${esc(f.tipus || '')}</div></div>`;
+          } else out += ures('Nincs feljegyzés');
+          return out;
+          ]]]
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.kovacs_bence_jegyek_nyugtazasa
+        confirmation:
+          text: Az új jegyeket láttam?
+  - type: grid
+    cards:
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_atlag
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const a = A('atlag');
+          const t = a.tantargyak || {};
+          const kell = a.otoshoz_kell || {};
+          const nevek = Object.keys(t).sort((x, y) => x.localeCompare(y, 'hu'));
+          const ossz = S('atlag') ? Number(S('atlag').state) : null;
+          const sorok = nevek.map(n => {
+            const v = Number(t[n]); const c = jegySzin(v); const k = kell[n];
+            return `<div style="display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)">
+              <div style="width:4px;align-self:stretch;border-radius:3px;background:hsl(${hue(n)},70%,55%)"></div>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n)}</div>
+              <div style="font-size:11px;opacity:.55">${k ? 'Jobb jegyhez kell: ' + k + ' db ötös' : '<span style="color:#1fd17a">Megvan a jegy ✓</span>'}</div></div>
+              <div style="width:52px;height:30px;border-radius:15px;display:grid;place-items:center;font-weight:900;font-size:14px;color:#0b0d12;background:${c};box-shadow:0 0 14px -4px ${c}">${v.toFixed(2).replace('.',',')}</div></div>`;
+          }).join('');
+          const jobb = ossz ? `<div style="font-weight:900;font-size:15px;color:${jegySzin(ossz)}">${ossz.toFixed(2).replace('.',',')}</div>` : '';
+          return fej('mdi:book-open-variant', 'Átlagok', jobb) + (sorok || ures('Még nincs jegy')) + `<div style="font-size:11px;opacity:.45;margin-top:8px">${a.jegyek_szama || 0} jegy alapján, súlyozva</div>`;
+          ]]]
+    - type: custom:button-card
+      template: kr_box
+      variables:
+        p: kovacs_bence
+        nev: Bence
+        iskola: Iskola neve
+        kep: ''
+      grid_options:
+        columns: full
+      triggers_update:
+      - sensor.kovacs_bence_igazolatlan_orak
+      custom_fields:
+        body: |-
+          [[[
+          const P = variables.p;
+          const S = (k) => states[`sensor.${P}_${k}`];
+          const A = (k) => (S(k) && S(k).attributes) || {};
+          const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          const hue = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+          const jegySzin = (x) => x >= 4.5 ? '#1fd17a' : x >= 3.5 ? '#9be15d' : x >= 2.5 ? '#f5c542' : x >= 1.5 ? '#ff9640' : '#ff4d4d';
+          const fej = (ikon, cim, jobb='') => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+            <div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(0,0,0,.9)">
+            <ha-icon icon="${ikon}" style="--mdc-icon-size:19px;width:19px;height:19px;color:#fff"></ha-icon></div>
+            <div style="font-size:16px;font-weight:800;letter-spacing:.2px;flex:1">${cim}</div>${jobb}</div>`;
+          const ures = (t) => `<div style="opacity:.55;font-size:13px;padding:8px 2px">${t}</div>`;
+          const NAPOK = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+          const napNev = (d) => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}.${String(x.getDate()).padStart(2,'0')}. ${NAPOK[x.getDay()]}`; };
+          const isoNap = (plusz) => { const d = new Date(Date.now() + plusz * 864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+          const NK = (states['input_boolean.kreta_napkozi_elrejtese'] || {}).state === 'on';
+          const napkozi = (t) => /napk[öo]zi|tanul[óo]szoba|tanulószobai|délutáni foglalkozás/i.test(String(t || ''));
+          const kovTanNap = () => { const h = A('holnapi_orak'); if ((h.orak || []).length) return h.datum; const k = A('kovetkezo_ora'); return k.datum && k.datum > isoNap(0) ? k.datum : null; };
+          const a = A('igazolatlan_orak');
+          const igazolatlan = S('igazolatlan_orak') ? Number(S('igazolatlan_orak').state) : 0;
+          const kocka = (cim, v, c) => `<div style="flex:1;min-width:80px;text-align:center;padding:10px 6px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)">
+            <div style="font-size:22px;font-weight:900;color:${c}">${v}</div><div style="font-size:11px;opacity:.65">${cim}</div></div>`;
+          const lista = [...(a.utolsok || [])].sort((x, y) => (y.datum + y.oraszam).localeCompare(x.datum + x.oraszam));
+          const napok = {};
+          for (const m of lista) (napok[m.datum] = napok[m.datum] || []).push(m);
+          const sorok = Object.keys(napok).sort().reverse().map(d => `<div style="padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:7px">
+            <div style="display:flex;justify-content:space-between"><b style="font-size:13.5px">${napNev(d)}</b><span style="font-size:12px;opacity:.7">${napok[d].length} óra</span></div>
+            <div style="font-size:11.5px;opacity:.7;margin-top:3px">${napok[d].sort((x,y)=>x.oraszam-y.oraszam).map(m => `${m.oraszam}. ${esc(m.tantargy)}${m.keses ? ' (késés ' + m.keses_perc + ' p)' : ''} <span style="color:${m.igazolas === 'Igazolt' ? '#1fd17a' : m.igazolas === 'Igazolatlan' ? '#ff6b6b' : '#f5c542'}">●</span>`).join(' · ')}</div></div>`).join('');
+          return fej('mdi:account-alert-outline', 'Mulasztások')
+            + `<div style="display:flex;gap:8px;margin-bottom:12px">${kocka('összes óra', a.osszes_hianyzott_ora || 0, '#fff')}${kocka('igazolatlan', igazolatlan, igazolatlan ? '#ff6b6b' : '#1fd17a')}${kocka('igazolandó', a.igazolando || 0, a.igazolando ? '#f5c542' : '#1fd17a')}${kocka('késés', a.kesesek || 0, '#7cc4ff')}</div>`
+            + (sorok || ures('Nincs mulasztás')) + '<div style="font-size:11px;opacity:.45">Az utolsó 10 hiányzott óra · <span style="color:#1fd17a">●</span> igazolt <span style="color:#f5c542">●</span> igazolandó <span style="color:#ff6b6b">●</span> igazolatlan</div>';
+          ]]]
