@@ -1,0 +1,19 @@
+nap_lekerdezese:
+  fields:
+    diak:
+      required: false
+      example: "Bence"
+      selector:
+        text:
+          multiple: true
+    datum:
+      required: false
+      selector:
+        date:
+frissites:
+  fields:
+    diak:
+      required: false
+      selector:
+        text:
+          multiple: true

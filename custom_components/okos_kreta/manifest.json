@@ -1,0 +1,15 @@
+{
+  "domain": "okos_kreta",
+  "name": "Okos Kréta",
+  "codeowners": ["@Zsolt42466666"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Zsolt42466666/okos-kreta",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Zsolt42466666/okos-kreta/issues",
+  "loggers": ["custom_components.okos_kreta"],
+  "requirements": [],
+  "single_config_entry": false,
+  "version": "1.1.0"
+}

@@ -1,0 +1,202 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Iskola keresése",
+        "description": "Írd be az iskola nevét vagy a várost (pl. „szeged arany”). Ha üresen hagyod, kézzel adhatod meg a KLIK azonosítót.",
+        "data": {
+          "kereses": "Keresés"
+        }
+      },
+      "iskola": {
+        "title": "Válaszd ki az iskolát",
+        "description": "{darab} találat.",
+        "data": {
+          "iskola": "Iskola"
+        }
+      },
+      "kezi": {
+        "title": "KLIK azonosító",
+        "description": "Az iskola Kréta-azonosítója, pl. klik012345001. A Kréta belépő oldalán az iskola neve mellett látod.",
+        "data": {
+          "klik": "KLIK azonosító"
+        }
+      },
+      "belepes": {
+        "title": "Belépés – {iskola}",
+        "description": "A gyerek Kréta-belépése (tanulói fiók): felhasználónév = oktatási azonosító, és a Kréta jelszava.",
+        "data": {
+          "felhasznalo": "Felhasználónév (oktatási azonosító)",
+          "password": "Jelszó"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Újra be kell lépni – {diak}",
+        "description": "A Kréta nem fogadta el a mentett jelszót. Add meg az újat.",
+        "data": {
+          "password": "Jelszó"
+        }
+      },
+      "reconfigure": {
+        "title": "Belépési adatok módosítása",
+        "data": {
+          "felhasznalo": "Felhasználónév (oktatási azonosító)",
+          "password": "Jelszó"
+        }
+      }
+    },
+    "error": {
+      "nincs_talalat": "Nincs ilyen iskola. Próbáld rövidebben, vagy hagyd üresen a kézi megadáshoz.",
+      "rossz_klik": "A KLIK azonosító így néz ki: klik + számok (pl. klik012345001).",
+      "rossz_belepes": "Hibás felhasználónév vagy jelszó.",
+      "nem_elerheto": "A Kréta most nem érhető el. Próbáld később.",
+      "ismeretlen": "Váratlan hiba. Nézd meg a naplót."
+    },
+    "abort": {
+      "already_configured": "Ez a tanuló már be van állítva.",
+      "reauth_successful": "Sikeres újrabelépés.",
+      "reconfigure_successful": "Belépési adatok frissítve.",
+      "mas_diak": "Ez egy másik tanuló fiókja. Inkább vedd fel új tanulóként."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Okos Kréta beállítások",
+        "data": {
+          "frissites_perc": "Frissítés gyakorisága",
+          "elore_hetek": "Órarend előre (hét)",
+          "ejszakai_szunet": "Éjjel (22–05 óra) ne kérdezze a Krétát"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "kovetkezo_ora": {
+        "name": "Következő óra"
+      },
+      "mai_elso_ora": {
+        "name": "Mai első óra"
+      },
+      "mai_utolso_ora_vege": {
+        "name": "Mai utolsó óra vége"
+      },
+      "holnapi_elso_ora": {
+        "name": "Holnapi első óra"
+      },
+      "holnapi_utolso_ora_vege": {
+        "name": "Holnapi utolsó óra vége"
+      },
+      "mai_orak": {
+        "name": "Mai órák"
+      },
+      "holnapi_orak": {
+        "name": "Holnapi órák"
+      },
+      "uj_jegyek": {
+        "name": "Új jegyek"
+      },
+      "utolso_jegy": {
+        "name": "Utolsó jegy"
+      },
+      "atlag": {
+        "name": "Átlag"
+      },
+      "kozelgo_dolgozatok": {
+        "name": "Közelgő dolgozatok"
+      },
+      "kozelgo_hazik": {
+        "name": "Közelgő házik"
+      },
+      "igazolatlan_orak": {
+        "name": "Igazolatlan órák"
+      },
+      "utolso_feljegyzes": {
+        "name": "Utolsó feljegyzés"
+      },
+      "kovetkezo_szunet": {
+        "name": "Következő szünet"
+      },
+      "utolso_uzenet": {
+        "name": "Utolsó üzenet"
+      },
+      "utolso_frissites": {
+        "name": "Utolsó frissítés"
+      }
+    },
+    "binary_sensor": {
+      "ma_tanitasi_nap": {
+        "name": "Ma tanítási nap"
+      },
+      "holnap_tanitasi_nap": {
+        "name": "Holnap tanítási nap"
+      },
+      "ma_dolgozat": {
+        "name": "Ma dolgozat"
+      },
+      "holnap_dolgozat": {
+        "name": "Holnap dolgozat"
+      },
+      "ma_orarend_valtozas": {
+        "name": "Ma órarend-változás"
+      },
+      "holnap_orarend_valtozas": {
+        "name": "Holnap órarend-változás"
+      }
+    },
+    "calendar": {
+      "orarend": {
+        "name": "Órarend"
+      },
+      "dolgozatok": {
+        "name": "Dolgozatok"
+      },
+      "hazik": {
+        "name": "Házik"
+      },
+      "tanev_rendje": {
+        "name": "Tanév rendje"
+      }
+    },
+    "button": {
+      "frissites": {
+        "name": "Frissítés"
+      },
+      "jegyek_nyugtazasa": {
+        "name": "Jegyek nyugtázása"
+      }
+    }
+  },
+  "services": {
+    "nap_lekerdezese": {
+      "name": "Nap lekérdezése",
+      "description": "Egy nap órarendje, dolgozatai, házijai és változásai tanulónként (pl. hangasszisztenshez).",
+      "fields": {
+        "diak": {
+          "name": "Tanuló",
+          "description": "Név (részlet is jó) vagy config entry ID. Üresen: mindenki."
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Üresen: ma."
+        }
+      }
+    },
+    "frissites": {
+      "name": "Frissítés",
+      "description": "Azonnali letöltés a Krétából.",
+      "fields": {
+        "diak": {
+          "name": "Tanuló",
+          "description": "Név vagy config entry ID. Üresen: mindenki."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "nincs_diak": {
+      "message": "Nincs ilyen nevű tanuló beállítva."
+    }
+  }
+}

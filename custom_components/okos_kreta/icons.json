@@ -1,0 +1,6 @@
+{
+  "services": {
+    "nap_lekerdezese": {"service": "mdi:calendar-search"},
+    "frissites": {"service": "mdi:refresh"}
+  }
+}

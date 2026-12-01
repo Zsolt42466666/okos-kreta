@@ -1,0 +1,202 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find school",
+        "description": "Type the school name or city. Leave empty to enter the KLIK ID manually.",
+        "data": {
+          "kereses": "Search"
+        }
+      },
+      "iskola": {
+        "title": "Select school",
+        "description": "{darab} results.",
+        "data": {
+          "iskola": "School"
+        }
+      },
+      "kezi": {
+        "title": "KLIK ID",
+        "description": "The school's Kréta ID, e.g. klik012345001.",
+        "data": {
+          "klik": "KLIK ID"
+        }
+      },
+      "belepes": {
+        "title": "Login – {iskola}",
+        "description": "The student's Kréta login: username = education ID, and the Kréta password.",
+        "data": {
+          "felhasznalo": "Username (education ID)",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Login required – {diak}",
+        "description": "Kréta rejected the saved password. Enter the new one.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Change login",
+        "data": {
+          "felhasznalo": "Username (education ID)",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "nincs_talalat": "No such school. Try a shorter term or leave empty for manual entry.",
+      "rossz_klik": "The KLIK ID looks like klik + digits (e.g. klik012345001).",
+      "rossz_belepes": "Wrong username or password.",
+      "nem_elerheto": "Kréta is not reachable right now.",
+      "ismeretlen": "Unexpected error, check the log."
+    },
+    "abort": {
+      "already_configured": "This student is already configured.",
+      "reauth_successful": "Re-authentication successful.",
+      "reconfigure_successful": "Login updated.",
+      "mas_diak": "This is a different student's account. Add it as a new student instead."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Okos Kréta options",
+        "data": {
+          "frissites_perc": "Update interval",
+          "elore_hetek": "Timetable ahead (weeks)",
+          "ejszakai_szunet": "Don't poll Kréta at night (22–05)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "kovetkezo_ora": {
+        "name": "Next lesson"
+      },
+      "mai_elso_ora": {
+        "name": "First lesson today"
+      },
+      "mai_utolso_ora_vege": {
+        "name": "Last lesson ends today"
+      },
+      "holnapi_elso_ora": {
+        "name": "First lesson tomorrow"
+      },
+      "holnapi_utolso_ora_vege": {
+        "name": "Last lesson ends tomorrow"
+      },
+      "mai_orak": {
+        "name": "Lessons today"
+      },
+      "holnapi_orak": {
+        "name": "Lessons tomorrow"
+      },
+      "uj_jegyek": {
+        "name": "New grades"
+      },
+      "utolso_jegy": {
+        "name": "Last grade"
+      },
+      "atlag": {
+        "name": "Average"
+      },
+      "kozelgo_dolgozatok": {
+        "name": "Upcoming tests"
+      },
+      "kozelgo_hazik": {
+        "name": "Upcoming homework"
+      },
+      "igazolatlan_orak": {
+        "name": "Unexcused absences"
+      },
+      "utolso_feljegyzes": {
+        "name": "Last note"
+      },
+      "kovetkezo_szunet": {
+        "name": "Next break"
+      },
+      "utolso_uzenet": {
+        "name": "Last message"
+      },
+      "utolso_frissites": {
+        "name": "Last update"
+      }
+    },
+    "binary_sensor": {
+      "ma_tanitasi_nap": {
+        "name": "School today"
+      },
+      "holnap_tanitasi_nap": {
+        "name": "School tomorrow"
+      },
+      "ma_dolgozat": {
+        "name": "Test today"
+      },
+      "holnap_dolgozat": {
+        "name": "Test tomorrow"
+      },
+      "ma_orarend_valtozas": {
+        "name": "Timetable change today"
+      },
+      "holnap_orarend_valtozas": {
+        "name": "Timetable change tomorrow"
+      }
+    },
+    "calendar": {
+      "orarend": {
+        "name": "Timetable"
+      },
+      "dolgozatok": {
+        "name": "Tests"
+      },
+      "hazik": {
+        "name": "Homework"
+      },
+      "tanev_rendje": {
+        "name": "School year"
+      }
+    },
+    "button": {
+      "frissites": {
+        "name": "Refresh now"
+      },
+      "jegyek_nyugtazasa": {
+        "name": "Mark grades seen"
+      }
+    }
+  },
+  "services": {
+    "nap_lekerdezese": {
+      "name": "Query day",
+      "description": "A day's lessons, tests, homework and changes per student.",
+      "fields": {
+        "diak": {
+          "name": "Student",
+          "description": "Name (partial ok) or config entry ID. Empty: everyone."
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Empty: today."
+        }
+      }
+    },
+    "frissites": {
+      "name": "Refresh",
+      "description": "Fetch from Kréta now.",
+      "fields": {
+        "diak": {
+          "name": "Student",
+          "description": "Name or config entry ID. Empty: everyone."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "nincs_diak": {
+      "message": "No student with that name is configured."
+    }
+  }
+}

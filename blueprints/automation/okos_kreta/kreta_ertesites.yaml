@@ -1,0 +1,64 @@
+blueprint:
+  name: Okos Kréta – értesítés telefonra
+  description: >
+    Push értesítés, ha a Krétában új jegy, beírás, hiányzás, dolgozat, házi,
+    elmaradt óra, helyettesítés vagy üzenet jelenik meg. Gyerekenként és
+    típusonként szűrhető.
+  domain: automation
+  input:
+    ertesito:
+      name: Értesítő szolgáltatás
+      description: "Pl. notify.mobile_app_telefon"
+      default: notify.notify
+      selector:
+        text:
+    tipusok:
+      name: Miről kérsz értesítést?
+      default: [jegy, feljegyzes, hianyzas, dolgozat, hazi, elmaradt_ora, helyettesites, uzenet]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: "Új jegy", value: jegy}
+            - {label: "Beírás / dicséret", value: feljegyzes}
+            - {label: "Hiányzás / késés", value: hianyzas}
+            - {label: "Bejelentett dolgozat", value: dolgozat}
+            - {label: "Új házi", value: hazi}
+            - {label: "Elmaradt óra", value: elmaradt_ora}
+            - {label: "Helyettesítés", value: helyettesites}
+            - {label: "Kréta üzenet", value: uzenet}
+    diakok:
+      name: Csak ezek a gyerekek (üresen = mindenki)
+      description: Név vagy névrészlet, pl. „Bence”.
+      default: []
+      selector:
+        text:
+          multiple: true
+
+mode: queued
+max: 20
+
+trigger:
+  - trigger: event
+    event_type: okos_kreta_esemeny
+
+variables:
+  tipusok: !input tipusok
+  diakok: !input diakok
+  ertesito: !input ertesito
+
+condition:
+  - condition: template
+    value_template: "{{ trigger.event.data.tipus in tipusok }}"
+  - condition: template
+    value_template: >
+      {{ diakok | count == 0 or
+         diakok | map('lower') | select('in', trigger.event.data.diak | lower) | list | count > 0 }}
+
+action:
+  - action: "{{ ertesito }}"
+    data:
+      title: "🎒 {{ trigger.event.data.cim }}"
+      message: "{{ trigger.event.data.uzenet }}"
+      data:
+        group: "kreta"

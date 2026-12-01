@@ -1,0 +1,52 @@
+# Okos Kréta – gyerekenkénti kártya (Markdown + naptár, minden beépített, nem kell HACS kártya).
+# Használat: Dashboard → Szerkesztés → Kártya hozzáadása → Kézi (YAML) → ezt bemásolod,
+# majd a "diak:" sorban a gyerek entitás-előtagját írod át (pl. kovacs_bence).
+# Az előtagot így találod: Beállítások → Eszközök → Okos Kréta → a gyerek → bármelyik entitás ID-ja
+# „sensor.kovacs_bence_atlag” → az előtag: kovacs_bence
+
+type: vertical-stack
+cards:
+  - type: markdown
+    content: |
+      {% set diak = 'kovacs_bence' %}
+      {% set s = 'sensor.' ~ diak ~ '_' %}
+      {% set b = 'binary_sensor.' ~ diak ~ '_' %}
+      ## 🎒 {{ device_attr(s ~ 'atlag', 'name') or diak }}
+
+      {% if is_state(b ~ 'ma_tanitasi_nap', 'on') %}
+      **Ma:** {{ as_timestamp(states(s ~ 'mai_elso_ora')) | timestamp_custom('%H:%M') }} –
+      {{ as_timestamp(states(s ~ 'mai_utolso_ora_vege')) | timestamp_custom('%H:%M') }}
+      · következő: **{{ states(s ~ 'kovetkezo_ora') }}**
+      {% else %}**Ma nincs tanítás** 🎉{% endif %}
+
+      {% if is_state(b ~ 'holnap_tanitasi_nap', 'on') %}
+      **Holnap:** {{ as_timestamp(states(s ~ 'holnapi_elso_ora')) | timestamp_custom('%H:%M') }}-kor kezd
+      {% else %}**Holnap nincs tanítás**{% endif %}
+
+      {% for o in state_attr(s ~ 'holnapi_orak', 'orak') or [] %}
+      {%- if o.elmaradt %}❌ ~~{{ o.oraszam }}. {{ o.tantargy }}~~ elmarad
+      {% elif o.helyettesites %}🔄 {{ o.oraszam }}. {{ o.tantargy }} – {{ o.tanar }}
+      {% elif o.dolgozat %}⚠️ {{ o.oraszam }}. {{ o.tantargy }} – **dolgozat**
+      {% endif %}
+      {%- endfor %}
+
+      | Átlag | Új jegy | Dolgozat | Házi | Igazolatlan |
+      |:-:|:-:|:-:|:-:|:-:|
+      | **{{ states(s ~ 'atlag') }}** | {{ states(s ~ 'uj_jegyek') }} | {{ states(s ~ 'kozelgo_dolgozatok') }} | {{ states(s ~ 'kozelgo_hazik') }} | {{ states(s ~ 'igazolatlan_orak') }} |
+
+      Utolsó jegy: **{{ states(s ~ 'utolso_jegy') }}** ({{ state_attr(s ~ 'utolso_jegy', 'tantargy') }})
+      · Következő szünet: {{ state_attr(s ~ 'kovetkezo_szunet', 'napok_hatra') }} nap múlva
+
+  - type: calendar
+    initial_view: listWeek
+    entities:
+      - calendar.kovacs_bence_orarend
+      - calendar.kovacs_bence_dolgozatok
+      - calendar.kovacs_bence_hazik
+
+  - type: button
+    entity: button.kovacs_bence_jegyek_nyugtazasa
+    name: Láttam az új jegyeket
+    icon: mdi:check-all
+    tap_action:
+      action: toggle
